@@ -8,80 +8,214 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="./assets/icon-BJ7TDcAh.svg" type="image/svg+xml" />
     <title>Open3DModel — Anatomy Suite</title>
-    <script type="module" crossorigin src="./assets/index-BLAeg_PQ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CCOAKAl7.css">
+    <script type="module" crossorigin src="./assets/index-bw1KxHZZ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-whiZv64D.css">
   </head>
   <body>
     <div id="app">
       <header id="topbar">
-        <button class="fold-handle" id="foldHeader" type="button" title="طيّ الشريط العلوي" aria-label="طيّ الشريط العلوي" aria-expanded="true">⊟</button>
-        <h1>التشريح ثلاثي الأبعاد</h1>
-        <span class="sub">Open3DModel Anatomy Suite — النماذج الأصلية كاملة التفاصيل + عارض خفيف (رسم عند الطلب)</span>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="16" cy="10" r="4.2" />
+              <path d="M16 14.2V24M16 17.5l-5 3M16 17.5l5 3M16 24l-3.2 3.5M16 24l3.2 3.5" />
+            </svg>
+          </span>
+          <div class="brand-text">
+            <h1>التشريح ثلاثي الأبعاد</h1>
+            <span class="sub">Open3DModel Anatomy Suite · نماذج أصلية كاملة التفاصيل</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="modelState" class="state loading" role="status"><i class="dot"></i><span id="modelStateText">يُحمَّل…</span></span>
+          <button id="catalogToggle" class="ghost-btn" type="button" aria-label="إظهار أو إخفاء الكتالوج" aria-expanded="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            <span>المكتبة</span>
+          </button>
+        </div>
       </header>
 
       <main>
-        <aside id="sidebar">
-          <button class="fold-handle aside-handle" id="foldAside" type="button" title="طيّ الكتالوج" aria-label="طيّ الكتالوج" aria-expanded="true">⊟</button>
-
-          <details class="panel" open>
-            <summary>كتالوج النماذج الأصلية (كما في الموقع السابق)</summary>
-            <div class="panel-body">
-              <select id="modelSelect" aria-label="اختر نموذجًا"></select>
-              <button id="moreBtn" type="button">عرض المزيد: التشريح الكامل بعضلاته وأوعيته</button>
-              <p><span id="modelState" class="state loading">يُحمَّل…</span></p>
-              <progress id="modelProgress" max="1" value="0"></progress>
-              <p class="hint" id="modelDesc"></p>
-              <p class="hint">نموذج نشط واحد في الذاكرة: اختيار نموذج آخر يفرّغ السابق كاملًا.</p>
+        <aside id="sidebar" aria-label="كتالوج النماذج">
+          <div class="sidebar-head">
+            <div>
+              <span class="eyebrow">المكتبة</span>
+              <h2>كتالوج النماذج</h2>
             </div>
-          </details>
+            <button id="closeCatalog" class="icon-btn" type="button" title="إخفاء الكتالوج" aria-label="إخفاء الكتالوج">✕</button>
+          </div>
 
-          <details class="panel">
-            <summary>نموذج حقيقي (GLB)</summary>
-            <div class="panel-body">
-              <input id="file" type="file" accept=".glb,.gltf" />
-              <input id="url" type="url" placeholder="https://…/model-lite.glb" dir="ltr" />
-              <button id="loadUrl">تحميل النموذج المخصص</button>
-              <p class="hint">يُستبدل النموذج الحالي بنموذجك ويُفرَّغ القديم كاملًا. شغّل
-                <code dir="ltr">npm run inspect</code> على الملف قبل النشر.</p>
+          <section class="current-card" aria-live="polite">
+            <div class="current-head">
+              <span class="eyebrow">النموذج النشط</span>
+              <span id="currentRegion" class="region-tag"></span>
             </div>
-          </details>
+            <h3 id="modelTitle">الهيكل العظمي</h3>
+            <p id="modelDesc" class="model-desc"></p>
+            <button id="moreBtn" class="cta-btn" type="button">
+              <span class="cta-icon" aria-hidden="true">✦</span>
+              <span id="moreBtnText">عرض المزيد: التشريح الكامل بعضلاته وأوعيته</span>
+            </button>
+          </section>
 
-          <details class="panel">
-            <summary>اختبار جهاز ضعيف</summary>
-            <div class="panel-body">
-              <button id="stress" class="danger">فتح/إغلاق كل الطبقات ×5</button>
-              <p class="hint" id="stressResult">يجب ألا تتسرب الذاكرة عبر ٥ دورات كاملة.</p>
-            </div>
-          </details>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>
+            <input id="catalogSearch" type="search" placeholder="ابحث عن عظم، عضلة، عضو…" autocomplete="off" aria-label="ابحث في الكتالوج" />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <button id="clearSearch" class="clear-search" type="button" aria-label="مسح البحث" hidden>✕</button>
+          </div>
+
+          <div id="regionFilters" class="region-chips" role="group" aria-label="تصفية حسب المنطقة"></div>
+
+          <div class="catalog-meta"><span id="catalogCount"></span></div>
+          <div id="catalogList" class="catalog-list" role="list"></div>
+          <div id="catalogEmpty" class="catalog-empty" hidden>
+            <p>لا توجد نتائج مطابقة. جرّب كلمة أخرى أو اختر «الكل».</p>
+            <button id="resetFilters" class="empty-reset" type="button">مسح البحث والمرشحات</button>
+          </div>
+
+          <div class="sidebar-foot">
+            <details class="panel">
+              <summary>
+                <span class="panel-icon" aria-hidden="true">⇪</span>
+                <span>نموذج مخصص (GLB)</span>
+              </summary>
+              <div class="panel-body">
+                <label class="file-drop" for="file">
+                  <span>اختر ملف <b dir="ltr">.glb / .gltf</b></span>
+                  <input id="file" type="file" accept=".glb,.gltf" />
+                </label>
+                <div class="url-row" dir="ltr">
+                  <input id="url" type="url" placeholder="https://…/model-lite.glb" aria-label="رابط النموذج" />
+                  <button id="loadUrl" type="button">تحميل</button>
+                </div>
+                <p class="hint">يُستبدل النموذج الحالي ويُفرَّغ القديم كاملًا. شغّل
+                  <code dir="ltr">npm run inspect</code> على الملف قبل النشر.</p>
+              </div>
+            </details>
+
+            <details class="panel">
+              <summary>
+                <span class="panel-icon" aria-hidden="true">⚡</span>
+                <span>اختبار جهاز ضعيف</span>
+              </summary>
+              <div class="panel-body">
+                <button id="stress" class="danger" type="button">فتح/إغلاق كل الطبقات ×5</button>
+                <p class="hint" id="stressResult">يجب ألا تتسرب الذاكرة عبر ٥ دورات كاملة.</p>
+              </div>
+            </details>
+
+            <p class="sidebar-note">نموذج نشط واحد في الذاكرة: اختيار نموذج آخر يفرّغ السابق كاملًا.</p>
+          </div>
         </aside>
 
-        <div id="viewport" aria-label="3D viewport">
-          <button id="uiToggle" class="float-btn" type="button" title="إخفاء/إظهار كل اللوحات">تركيز</button>
-          <div id="layers" dir="ltr" aria-label="Layers">
-            <button type="button" class="layer-pill" data-layer="bones" aria-pressed="true">Bones</button>
-            <button type="button" class="layer-pill" data-layer="muscles" aria-pressed="true">Muscles</button>
-            <button type="button" class="layer-pill" data-layer="nerves" aria-pressed="true">Nerves</button>
-            <button type="button" class="layer-pill" data-layer="vessels" aria-pressed="true">Vessels</button>
+        <div id="drawerBackdrop" aria-hidden="true"></div>
+
+        <section id="viewport" aria-label="مساحة العرض ثلاثية الأبعاد">
+          <div class="viewport-vignette" aria-hidden="true"></div>
+
+          <button id="uiToggle" class="float-btn focus-btn" type="button" title="إخفاء/إظهار كل اللوحات (F)">
+            <span aria-hidden="true">⛶</span>
+            <span id="uiToggleText">تركيز</span>
+          </button>
+
+          <div class="view-tools" role="toolbar" aria-label="أدوات العرض">
+            <button id="resetView" class="tool-btn" type="button" title="إعادة ضبط الكاميرا (R)" aria-label="إعادة ضبط الكاميرا">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+            </button>
+            <details id="viewMenu" class="tool-menu">
+              <summary class="tool-btn" title="اتجاهات العرض" aria-label="اتجاهات العرض">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18" /><circle cx="12" cy="12" r="6.5" /></svg>
+              </summary>
+              <div class="tool-menu-panel" role="group" aria-label="اتجاهات العرض">
+                <button type="button" data-view="front">أمامي</button>
+                <button type="button" data-view="side">جانبي</button>
+                <button type="button" data-view="back">خلفي</button>
+                <button type="button" data-view="top">أعلى</button>
+              </div>
+            </details>
+            <button id="autoRotate" class="tool-btn" type="button" title="تدوير تلقائي" aria-label="تدوير تلقائي" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v5h-5" /></svg>
+            </button>
+            <button id="snapshot" class="tool-btn" type="button" title="حفظ صورة (PNG)" aria-label="حفظ صورة">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.2" /></svg>
+            </button>
+            <button id="fullscreen" class="tool-btn" type="button" title="ملء الشاشة" aria-label="ملء الشاشة" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg>
+            </button>
           </div>
-          <div id="pickChip" dir="ltr" hidden>
-            <span id="pickName"></span>
-            <span id="pickLayer"></span>
-            <button type="button" id="pickAlone" class="float-btn small">Show alone</button>
-            <button type="button" id="pickHide" class="float-btn small">Hide</button>
-            <button type="button" id="pickClose" class="float-btn small" aria-label="Close">✕</button>
+
+          <div id="loader" class="loader" hidden>
+            <div class="loader-card">
+              <div class="spinner" aria-hidden="true"></div>
+              <div class="loader-text">
+                <span id="loaderLabel">جارٍ تحميل النموذج…</span>
+                <span id="loaderPct">0%</span>
+              </div>
+              <div class="loader-track"><div id="loaderFill"></div></div>
+            </div>
           </div>
-        </div>
+
+          <div id="errorPanel" class="error-panel" hidden>
+            <div class="error-card" role="alert">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19z" /><path d="M12 9v5M12 17h.01" /></svg>
+              <h3>تعذّر تحميل النموذج</h3>
+              <p id="errorDetail"></p>
+              <button id="retryLoad" class="cta-btn" type="button">إعادة المحاولة</button>
+            </div>
+          </div>
+
+          <div id="layers" aria-label="الطبقات التشريحية">
+            <button type="button" class="layer-pill" data-layer="bones" aria-pressed="true">
+              <i class="pill-dot" aria-hidden="true"></i>
+              <span class="pill-name">العظام <small>Bones</small></span>
+              <span class="pill-count">0</span>
+            </button>
+            <button type="button" class="layer-pill" data-layer="muscles" aria-pressed="true">
+              <i class="pill-dot" aria-hidden="true"></i>
+              <span class="pill-name">العضلات <small>Muscles</small></span>
+              <span class="pill-count">0</span>
+            </button>
+            <button type="button" class="layer-pill" data-layer="nerves" aria-pressed="true">
+              <i class="pill-dot" aria-hidden="true"></i>
+              <span class="pill-name">الأعصاب <small>Nerves</small></span>
+              <span class="pill-count">0</span>
+            </button>
+            <button type="button" class="layer-pill" data-layer="vessels" aria-pressed="true">
+              <i class="pill-dot" aria-hidden="true"></i>
+              <span class="pill-name">الأوعية <small>Vessels</small></span>
+              <span class="pill-count">0</span>
+            </button>
+            <span class="layers-sep" aria-hidden="true"></span>
+            <button type="button" id="showAllLayers" class="layer-reset" title="إظهار كل الطبقات والأجزاء" aria-label="إظهار كل الطبقات والأجزاء">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
+              <span>إظهار الكل</span>
+            </button>
+          </div>
+
+          <div id="pickChip" hidden>
+            <span class="pick-layer"><i id="pickDot" class="pill-dot" aria-hidden="true"></i><span id="pickLayer"></span></span>
+            <span id="pickName" dir="ltr"></span>
+            <span class="pick-sep" aria-hidden="true"></span>
+            <button type="button" id="pickFocus" class="chip-btn">تقريب</button>
+            <button type="button" id="pickAlone" class="chip-btn">عرضه وحده</button>
+            <button type="button" id="pickHide" class="chip-btn">إخفاء</button>
+            <button type="button" id="pickClose" class="chip-close" aria-label="إغلاق">✕</button>
+          </div>
+
+          <p class="viewport-hint">اسحب للتدوير · عجلة الفأرة للتقريب · انقر على جزء لتعريفه</p>
+        </section>
       </main>
 
       <footer id="statsbar">
-        <button class="fold-handle" id="foldFooter" type="button" title="طيّ شريط الإحصاءات" aria-label="طيّ شريط الإحصاءات" aria-expanded="true">⊟</button>
-        <span>وضع الأداء: <b id="lod">—</b></span>
-        <span>المثلثات: <b id="tris">0</b></span>
-        <span>Draw calls: <b id="calls">0</b></span>
-        <span>نموذج نشط: <b id="layersMem">0</b></span>
-        <span>JS heap: <b id="heap">n/a</b></span>
+        <span class="stat"><span class="stat-label">وضع الأداء</span><b id="lod">—</b></span>
+        <span class="stat"><span class="stat-label">المثلثات</span><b id="tris">0</b></span>
+        <span class="stat"><span class="stat-label">Draw calls</span><b id="calls">0</b></span>
+        <span class="stat"><span class="stat-label">النموذج</span><b id="layersMem">0</b></span>
+        <span class="stat"><span class="stat-label">JS heap</span><b id="heap">n/a</b></span>
         <span class="budget">الميزانية: &lt;10MB · &lt;300k مثلث · &lt;100 draw calls · خامات ≤1024px</span>
       </footer>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </div>
   </body>
 </html>
