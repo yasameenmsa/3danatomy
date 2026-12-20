@@ -16,14 +16,16 @@ const progressEl = $('#modelProgress') as HTMLProgressElement;
 let viewer: AnatomyViewer | null = null;
 let desired: CatalogEntry = catalogByKey('overview-skeleton'); // start: bones only
 
-/** Parts for a catalog entry. Full-anatomy stacks like the original site,
- *  plus: trunk aligned onto the skeleton midline, limbs mirrored to the
- *  left side (single-side assets), so both sides render muscles. */
+/** Parts for a catalog entry. Full-anatomy stacks like the original site.
+ *  Every composite asset is the model's RIGHT side in one shared body
+ *  frame (midline x=0; the skeleton file itself is right-side bones plus
+ *  midline structures), so each part gets per-mesh mirroring and both
+ *  sides render together — muscles on the skeleton, left and right. */
 function partsFor(entry: CatalogEntry): ModelPart[] {
   if (entry.key === 'full-anatomy') {
     return [
-      { url: 'models/open3d/overview-skeleton.glb' },
-      { url: 'models/open3d/muscles-thorax-abdomen.glb', alignToRef: true, mirror: true },
+      { url: 'models/open3d/overview-skeleton.glb', mirror: true },
+      { url: 'models/open3d/muscles-thorax-abdomen.glb', mirror: true },
       { url: 'models/open3d/upper-limb.glb', mirror: true },
       { url: 'models/open3d/lower-limb.glb', mirror: true },
     ];

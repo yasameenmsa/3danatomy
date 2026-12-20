@@ -39,12 +39,19 @@ npm run models -- ../open3dmodel-app   # copies GLBs byte-identical, regenerates
   **«عرض المزيد»** button loads the composite stack as the previous CEO
   viewer built it (overview-skeleton + muscles-thorax-abdomen + upper-limb +
   lower-limb in one group); the button toggles back to bones-only.
-- **Both sides shown**: the limb/trunk assets are single-side (right).
-  Like the original site, the viewer mirrors them (clone with negative X
-  scale about the skeleton midline — trunk additionally aligned onto the
-  skeleton center, since it is authored around x=0 vs the skeleton's
-  x≈-0.13), so the left arm/leg/trunk muscles render too. The same
-  mirroring applies to single-side catalog entries (e.g. upper-limb).
+- **Both sides shown**: every body asset — including the skeleton itself —
+  is the model's RIGHT side only, authored in one shared body frame whose
+  anatomical midline is x=0 (right-side meshes end at x≤0; midline
+  structures like vertebrae/sternum sit at x=0; verified by a per-mesh
+  geometry audit of all 30 files: zero left-only meshes anywhere). The
+  viewer therefore completes each asset **per mesh**: meshes lying
+  entirely on the right side get a mirrored clone about x=0 (shared
+  geometry, negative-determinant matrix — GPU cost only), while meshes
+  crossing the midline are left alone, so nothing is duplicated or
+  offset. Composite parts stack raw in their shared frame and appear
+  together exactly as authored. 28 of 32 catalog entries are completed
+  this way; the exceptions (exploded skull, skull base, vertebrae) are
+  already complete centered structures.
 - **Decoders**: Draco (wasm from `public/draco/`, copied from the three
   package by `scripts/copy-draco.mjs`) for the originals; Meshopt for
   externally optimized custom models loaded via file/URL.

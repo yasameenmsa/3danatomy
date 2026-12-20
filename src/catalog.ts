@@ -15,20 +15,21 @@ export interface CatalogEntry {
   descriptionEn: string;
   descriptionAr: string;
   files: string[];
-  /** Single-side source asset: viewer mirrors it to reconstruct the other side. */
+  /** Right-side-only source asset: viewer mirrors its right-side meshes
+   *  (per-mesh, about the anatomical midline x=0) to reconstruct the left. */
   mirror?: boolean;
 }
 
 export const CATALOG: CatalogEntry[] = [
   { key: "full-anatomy", region: "General", labelEn: "Full Body Anatomy (All Skeleton & Muscles)", labelAr: "التشريح الكامل للجسم (العضلات والهيكل العظمي)", descriptionEn: "Combined full-body view featuring skeleton, thorax muscles, upper limb, and lower limb.", descriptionAr: "عرض شامل لجسم الإنسان يدمج الهيكل العظمي وعضلات الجذع والأطراف.", files: ["models/open3d/overview-skeleton.glb", "models/open3d/muscles-thorax-abdomen.glb", "models/open3d/upper-limb.glb", "models/open3d/lower-limb.glb"] },
-  { key: "overview-skeleton", region: "General", labelEn: "Skeleton", labelAr: "الهيكل العظمي", descriptionEn: "Full human skeleton — all bones and cartilages.", descriptionAr: "الهيكل العظمي البشري الكامل.", files: ["models/open3d/overview-skeleton.glb"] },
+  { key: "overview-skeleton", region: "General", labelEn: "Skeleton", labelAr: "الهيكل العظمي", descriptionEn: "Full human skeleton — all bones and cartilages.", descriptionAr: "الهيكل العظمي البشري الكامل.", files: ["models/open3d/overview-skeleton.glb"], mirror: true },
   { key: "vertebrae", region: "General", labelEn: "Typical Vertebrae", labelAr: "الفقرات النموذجية", descriptionEn: "Typical vertebrae from cervical, thoracic and lumbar regions.", descriptionAr: "فقرات نموذجية من المناطق العنقية والصدرية والقطنية.", files: ["models/open3d/vertebrae.glb"] },
-  { key: "skull", region: "Head", labelEn: "Skull", labelAr: "الجمجمة", descriptionEn: "Human skull.", descriptionAr: "جمجمة الإنسان.", files: ["models/open3d/overview-skull.glb"] },
-  { key: "colored-skull", region: "Head", labelEn: "Coloured Skull", labelAr: "الجمجمة الملونة", descriptionEn: "Individual skull bones colour-coded for identification.", descriptionAr: "عظام الجمجمة بالألوان لسهولة التعريف.", files: ["models/open3d/overview-colored-skull.glb"] },
+  { key: "skull", region: "Head", labelEn: "Skull", labelAr: "الجمجمة", descriptionEn: "Human skull.", descriptionAr: "جمجمة الإنسان.", files: ["models/open3d/overview-skull.glb"], mirror: true },
+  { key: "colored-skull", region: "Head", labelEn: "Coloured Skull", labelAr: "الجمجمة الملونة", descriptionEn: "Individual skull bones colour-coded for identification.", descriptionAr: "عظام الجمجمة بالألوان لسهولة التعريف.", files: ["models/open3d/overview-colored-skull.glb"], mirror: true },
   { key: "exploded-skull", region: "Head", labelEn: "Exploded View Skull", labelAr: "الجمجمة المفككة", descriptionEn: "Disassembled skull showing individual bones separated.", descriptionAr: "الجمجمة مفككة لإظهار العظام الفردية.", files: ["models/open3d/exploded-skull.glb"] },
   { key: "skull-base", region: "Head", labelEn: "Coloured Skull Base", labelAr: "قاعدة الجمجمة", descriptionEn: "Coloured skull base — cranial fossae and foramina.", descriptionAr: "قاعدة الجمجمة الملونة — الحفر القحفية والثقوب.", files: ["models/open3d/colored-skull-base.glb"] },
   { key: "trunk-muscles", region: "Neck, Back & Thorax", labelEn: "Muscles of Thorax, Abdomen and Back", labelAr: "عضلات الصدر والبطن والظهر", descriptionEn: "Muscles of thorax, abdomen, back and diaphragm.", descriptionAr: "عضلات الصدر والبطن والظهر.", files: ["models/open3d/muscles-thorax-abdomen.glb"], mirror: true },
-  { key: "muscle-attachments-trunk", region: "Neck, Back & Thorax", labelEn: "Muscle Attachments (Trunk)", labelAr: "مرفقات العضلات", descriptionEn: "Origins and insertions on the skeleton.", descriptionAr: "مناطق المنشأ والاندغام.", files: ["models/open3d/insertions-and-origins.glb"] },
+  { key: "muscle-attachments-trunk", region: "Neck, Back & Thorax", labelEn: "Muscle Attachments (Trunk)", labelAr: "مرفقات العضلات", descriptionEn: "Origins and insertions on the skeleton.", descriptionAr: "مناطق المنشأ والاندغام.", files: ["models/open3d/insertions-and-origins.glb"], mirror: true },
   { key: "inguinal-femoral", region: "Abdomen", labelEn: "Inguinal and Femoral Canal Regions", labelAr: "القناة الأربية والفخذية", descriptionEn: "Inguinal canal and surrounding anatomy.", descriptionAr: "الرباط الأربي والقناة الأربية.", files: ["models/open3d/inguinal-canal.glb"], mirror: true },
   { key: "pelvis-perineum", region: "Pelvis", labelEn: "Pelvis and Perineum", labelAr: "الحوض والعجان", descriptionEn: "Pelvic floor musculature and pelvis.", descriptionAr: "عضلات قاع الحوض والعجان.", files: ["models/open3d/pelvicfloor.glb"], mirror: true },
   { key: "upper-limb", region: "Upper Limb", labelEn: "Upper Limb, Complete", labelAr: "الطرف العلوي الكامل", descriptionEn: "Full upper extremity: shoulder, arm, forearm, hand.", descriptionAr: "الطرف العلوي الكامل.", files: ["models/open3d/upper-limb.glb"], mirror: true },

@@ -23,12 +23,38 @@ export interface ViewerStats {
 
 export interface ModelPart {
   url: string;
-  /** Mirror a clone about the reference midline (reconstructs the left side
-   *  for single-side assets — the original site did this per-mesh too). */
+  /** Per-mesh bilateral completion: every mesh lying entirely on the
+   *  model's right side (x ≤ 0 in the asset's own coordinates — all
+   *  body-frame assets share the anatomical midline x=0, verified by
+   *  geometry audit) gets a mirrored clone about x=0, reconstructing
+   *  the left side. Meshes crossing the midline (vertebrae, sternum,
+   *  merged bilateral bones) already span both sides and are skipped.
+   *  This mirrors the original site's shouldMirrorMesh approach, but
+   *  driven by geometry so midline structures are never duplicated. */
   mirror?: boolean;
-  /** Shift this part so its bbox center-x matches the first part's
-   *  (trunk muscles are authored around x=0, the skeleton around x=-0.13). */
-  alignToRef?: boolean;
+}
+
+const MIRROR_MAT = new THREE.Matrix4().makeScale(-1, 1, 1);
+
+/** Add mirrored clones of all right-side (x ≤ 0) meshes under `root`. */
+function mirrorRightMeshes(root: THREE.Object3D): void {
+  root.updateMatrixWorld(true);
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+  const mirrorRoot = new THREE.Group();
+  mirrorRoot.name = '__mirror';
+  const box = new THREE.Box3();
+  for (const mesh of meshes) {
+    box.setFromObject(mesh);
+    // Right-side mesh: entirely at x ≤ 0 (2mm tolerance), with real extent.
+    if (box.max.x > 0.002 || box.min.x >= -0.004) continue;
+    const clone = mesh.clone(true) as THREE.Mesh;
+    clone.matrixAutoUpdate = false;
+    clone.matrix.multiplyMatrices(MIRROR_MAT, mesh.matrixWorld);
+    clone.matrixWorldNeedsUpdate = true;
+    mirrorRoot.add(clone);
+  }
+  if (mirrorRoot.children.length) root.add(mirrorRoot);
 }
 
 /**
@@ -149,9 +175,10 @@ export class AnatomyViewer {
 
   /**
    * Load one catalog model, or the full-anatomy composite (several parts
-   * stacked in one group, as the previous site did). The previous model is
-   * disposed first — never two models in memory. The first part defines
-   * the reference midline (bbox center-x) used for alignment/mirroring.
+   * stacked in one group, as the previous site did). All composite assets
+   * share one body coordinate frame (anatomical midline x=0), so parts are
+   * stacked raw — no alignment offsets. The previous model is disposed
+   * first — never two models in memory.
    */
   async loadModel(parts: ModelPart[], opts: { bustCache?: boolean } = {}): Promise<void> {
     const gen = ++this.gen;
@@ -159,11 +186,6 @@ export class AnatomyViewer {
     this.events.onState?.('loading');
     this.requestRender();
     const group = new THREE.Group();
-    const centerX = (o: THREE.Object3D): number => {
-      const b = new THREE.Box3().setFromObject(o);
-      return b.isEmpty() ? 0 : (b.min.x + b.max.x) / 2;
-    };
-    let refCx: number | null = null;
     try {
       for (const part of parts) {
         const url = new URL(part.url, location.href).toString();
@@ -176,18 +198,8 @@ export class AnatomyViewer {
           this.renderer.renderLists.dispose();
           return;
         }
-        if (refCx === null) refCx = centerX(gltf.scene);
-        const plane = refCx;
-        if (part.alignToRef) gltf.scene.position.x += plane - centerX(gltf.scene);
+        if (part.mirror) mirrorRightMeshes(gltf.scene);
         group.add(gltf.scene);
-        if (part.mirror) {
-          // Clone shares geometry/materials; mirror about the midline plane.
-          const mirrorGroup = new THREE.Group();
-          mirrorGroup.scale.x = -1;
-          mirrorGroup.position.x = 2 * plane;
-          mirrorGroup.add(gltf.scene.clone(true));
-          group.add(mirrorGroup);
-        }
       }
       this.current = group;
       this.scene.add(group);

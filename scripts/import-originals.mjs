@@ -41,10 +41,18 @@ if (!entries.length) { console.error('No catalog entries parsed'); process.exit(
 // Composite "full anatomy" stacking, exactly as CeoAnatomyModel.tsx did.
 const COMPOSITE = ['models/open3d/overview-skeleton.glb', 'models/open3d/muscles-thorax-abdomen.glb', 'models/open3d/upper-limb.glb', 'models/open3d/lower-limb.glb'];
 
-// Unilateral (single-side) entries the original site mirrored via
-// shouldMirrorMesh/UNILATERAL_PREFIXES, plus the remaining unilateral
-// nerves it missed. Mirroring reconstructs the missing left side.
+// Entries whose assets are the model's RIGHT side only (verified by a
+// per-mesh geometry audit: right meshes at x<=0, midline meshes crossing
+// x=0, zero left-only meshes). The viewer mirrors right-side meshes
+// per-mesh about x=0 to reconstruct the left side, skipping midline
+// meshes — so bilateral/merged meshes are never duplicated.
+// Includes the original site's UNILATERAL_PREFIXES set, plus assets whose
+// right-side meshes the original missed because they use a bare 'r'
+// suffix (overview-skeleton, skull, colored-skull, muscle-attachments).
+// Deliberately excluded (already complete, centered at x=0):
+// exploded-skull, skull-base, vertebrae.
 const MIRROR_KEYS = new Set([
+  'overview-skeleton', 'skull', 'colored-skull', 'muscle-attachments-trunk',
   'upper-limb', 'lower-limb', 'hand', 'rotator-cuff', 'shoulder-complete', 'elbow-complete',
   'upper-limb-bones', 'shoulder-joints', 'axio-appendicular', 'arm-muscles', 'forearm-muscles',
   'brachial-plexus', 'radial-nerve', 'median-nerve', 'axillary-nerve', 'ulnar-nerve',
@@ -95,7 +103,8 @@ export interface CatalogEntry {
   descriptionEn: string;
   descriptionAr: string;
   files: string[];
-  /** Single-side source asset: viewer mirrors it to reconstruct the other side. */
+  /** Right-side-only source asset: viewer mirrors its right-side meshes
+   *  (per-mesh, about the anatomical midline x=0) to reconstruct the left. */
   mirror?: boolean;
 }
 
