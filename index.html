@@ -8,8 +8,8 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="./assets/icon-BJ7TDcAh.svg" type="image/svg+xml" />
     <title>Open3DModel — Anatomy Suite</title>
-    <script type="module" crossorigin src="./assets/index-bw1KxHZZ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-whiZv64D.css">
+    <script type="module" crossorigin src="./assets/index-CPsE-rlt.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-mDoQ8Kak.css">
   </head>
   <body>
     <div id="app">
@@ -52,9 +52,9 @@
             </div>
             <h3 id="modelTitle">الهيكل العظمي</h3>
             <p id="modelDesc" class="model-desc"></p>
-            <button id="moreBtn" class="cta-btn" type="button">
+            <button id="moreBtn" class="cta-btn" type="button" title="تحميل التشريح الكامل: العظام والعضلات والأوعية">
               <span class="cta-icon" aria-hidden="true">✦</span>
-              <span id="moreBtnText">عرض المزيد: التشريح الكامل بعضلاته وأوعيته</span>
+              <span id="moreBtnText">عرض التشريح الكامل</span>
             </button>
           </section>
 
@@ -75,37 +75,35 @@
           </div>
 
           <div class="sidebar-foot">
-            <details class="panel">
+            <details class="panel advanced">
               <summary>
-                <span class="panel-icon" aria-hidden="true">⇪</span>
-                <span>نموذج مخصص (GLB)</span>
+                <span class="panel-icon" aria-hidden="true">⚙</span>
+                <span>أدوات متقدمة</span>
+                <small class="panel-sub">نموذج مخصص · اختبار الأداء</small>
               </summary>
               <div class="panel-body">
-                <label class="file-drop" for="file">
-                  <span>اختر ملف <b dir="ltr">.glb / .gltf</b></span>
-                  <input id="file" type="file" accept=".glb,.gltf" />
-                </label>
-                <div class="url-row" dir="ltr">
-                  <input id="url" type="url" placeholder="https://…/model-lite.glb" aria-label="رابط النموذج" />
-                  <button id="loadUrl" type="button">تحميل</button>
+                <div class="tool-block">
+                  <h4>نموذج مخصص <span dir="ltr">(GLB)</span></h4>
+                  <label class="file-drop" for="file">
+                    <span>اختر ملف <b dir="ltr">.glb / .gltf</b> من جهازك</span>
+                    <input id="file" type="file" accept=".glb,.gltf" />
+                  </label>
+                  <div class="url-row" dir="ltr">
+                    <input id="url" type="url" placeholder="https://…/model.glb" aria-label="رابط النموذج" />
+                    <button id="loadUrl" type="button">تحميل</button>
+                  </div>
+                  <p class="hint">يُستبدل النموذج الحالي ويُفرَّغ القديم كاملًا.</p>
                 </div>
-                <p class="hint">يُستبدل النموذج الحالي ويُفرَّغ القديم كاملًا. شغّل
-                  <code dir="ltr">npm run inspect</code> على الملف قبل النشر.</p>
+
+                <div class="tool-block">
+                  <h4>اختبار جهاز ضعيف</h4>
+                  <button id="stress" class="danger" type="button">فتح/إغلاق كل الطبقات ×5</button>
+                  <p class="hint" id="stressResult">يجب ألا تتسرب الذاكرة عبر ٥ دورات كاملة.</p>
+                </div>
+
+                <p class="sidebar-note">نموذج نشط واحد في الذاكرة دائمًا.</p>
               </div>
             </details>
-
-            <details class="panel">
-              <summary>
-                <span class="panel-icon" aria-hidden="true">⚡</span>
-                <span>اختبار جهاز ضعيف</span>
-              </summary>
-              <div class="panel-body">
-                <button id="stress" class="danger" type="button">فتح/إغلاق كل الطبقات ×5</button>
-                <p class="hint" id="stressResult">يجب ألا تتسرب الذاكرة عبر ٥ دورات كاملة.</p>
-              </div>
-            </details>
-
-            <p class="sidebar-note">نموذج نشط واحد في الذاكرة: اختيار نموذج آخر يفرّغ السابق كاملًا.</p>
           </div>
         </aside>
 
