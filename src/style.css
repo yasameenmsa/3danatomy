@@ -27,7 +27,7 @@ aside h2 { font-size: 13px; margin: 0 0 8px; color: var(--muted); }
 .state { font-size: 11px; white-space: nowrap; }
 .state.loading { color: var(--warn); } .state.ready { color: var(--good); } .state.error { color: var(--bad); } .state.off { color: var(--muted); }
 progress { width: 100%; height: 6px; accent-color: var(--accent); display: none; }
-button, input[type="url"] {
+button, input[type="url"], select {
   background: #16263f; color: var(--text); border: 1px solid var(--line);
   border-radius: 9px; padding: 8px 10px; font: inherit; font-size: 13px; width: 100%;
 }

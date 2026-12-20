@@ -3,12 +3,15 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Open3DModel anatomy suite — Rust-generated GLB models (tools/modelgen) + lightest Three.js viewer (lazy chunk, render-on-demand, progressive layers)",
+  "description": "Open3DModel anatomy suite — original catalog GLBs byte-identical (Draco, no detail loss) + lightest Three.js viewer (lazy chunk, render-on-demand, one model in memory)",
   "scripts": {
+    "predev": "node scripts/copy-draco.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-draco.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "models": "cargo run --release --quiet --manifest-path tools/modelgen/Cargo.toml -- public/models && node scripts/inspect.mjs --strict public/models",
+    "models": "node scripts/import-originals.mjs",
+    "models:rust": "cargo run --release --quiet --manifest-path tools/modelgen/Cargo.toml -- public/models-rust",
     "optimize": "node scripts/optimize.mjs",
     "inspect": "node scripts/inspect.mjs public/models",
     "inspect:strict": "node scripts/inspect.mjs --strict public/models"

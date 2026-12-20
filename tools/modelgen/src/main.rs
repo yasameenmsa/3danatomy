@@ -156,6 +156,38 @@ fn box_part(c: V3, size: V3, rot_y: f32) -> (Vec<V3>, Vec<u32>) {
     (pos, idx)
 }
 
+/// Fusiform muscle belly along a→b: lathe profile sin(π·s^belly)^0.7 —
+/// full near the origin end, tapering to a point (tendon) at both ends.
+/// Cross-section is an ellipse (ru along u, rv along v) so flat muscles
+/// (pecs, abs, lats) stay flat instead of ballooning.
+fn spindle(a: V3, b: V3, r_max: f32, ru: f32, rv: f32, belly: f32, t: &Tier) -> (Vec<V3>, Vec<u32>) {
+    let dir = (b - a).normalized();
+    let refr = if dir.z.abs() > 0.85 { X } else { Z };
+    let u = dir.cross(refr).normalized();
+    let v = dir.cross(u);
+    let (rings, seg) = ((t.lon * 2 / 3).max(6), t.cyl);
+    let mut pos = Vec::with_capacity((rings + 1) * (seg + 1));
+    for i in 0..=rings {
+        let s = i as f32 / rings as f32;
+        let c = a + (b - a) * s;
+        let prof = (PI * s.powf(belly)).sin().max(0.0).powf(0.7);
+        let r = r_max * prof;
+        for j in 0..=seg {
+            let th = TAU * j as f32 / seg as f32;
+            pos.push(c + u * (th.cos() * r * ru) + v * (th.sin() * r * rv));
+        }
+    }
+    let mut idx = Vec::new();
+    let row = (seg + 1) as u32;
+    for i in 0..rings as u32 {
+        for j in 0..seg as u32 {
+            let x = i * row + j; let y = x + 1; let d = x + row; let e = d + 1;
+            idx.extend([x, d, y, y, d, e]);
+        }
+    }
+    (pos, idx)
+}
+
 // ---------------------------------------------------------------- helpers
 fn add_sphere(m: &mut Mesh, c: V3, r: V3, t: &Tier) {
     let (p, i) = sphere(c, r, t.lon, t.lat);
@@ -179,6 +211,10 @@ fn tube_chain(m: &mut Mesh, pts: &[V3], r: f32, t: &Tier) {
     }
     for &p in pts { add_joint(m, p, r, t); }
 }
+fn add_spindle(m: &mut Mesh, a: V3, b: V3, r: f32, ru: f32, rv: f32, belly: f32, t: &Tier) {
+    let (p, i) = spindle(a, b, r, ru, rv, belly, t);
+    m.push(p, i, |v| v);
+}
 fn add_box(m: &mut Mesh, c: V3, size: V3, rot_y: f32) {
     let (p, i) = box_part(c, size, rot_y);
     m.push(p, i, |v| v);
@@ -190,8 +226,8 @@ const Z: V3 = V3 { x: 0.0, y: 0.0, z: 1.0 };
 // ---------------------------------------------------------------- materials / layers
 struct MatDef { name: &'static str, rgb: (u8, u8, u8), roughness: f32 }
 const BONE: MatDef = MatDef { name: "bone", rgb: (232, 220, 195), roughness: 0.85 };
-const MUSCLE_A: MatDef = MatDef { name: "muscle", rgb: (178, 62, 58), roughness: 0.55 };
-const MUSCLE_B: MatDef = MatDef { name: "muscleDark", rgb: (138, 42, 44), roughness: 0.6 };
+const MUSCLE_A: MatDef = MatDef { name: "muscle", rgb: (166, 54, 50), roughness: 0.62 };
+const MUSCLE_B: MatDef = MatDef { name: "muscleDark", rgb: (124, 38, 40), roughness: 0.68 };
 const NERVE: MatDef = MatDef { name: "nerve", rgb: (242, 201, 76), roughness: 0.4 };
 const ARTERY: MatDef = MatDef { name: "artery", rgb: (216, 60, 60), roughness: 0.35 };
 const VEIN: MatDef = MatDef { name: "vein", rgb: (60, 111, 214), roughness: 0.35 };
@@ -207,7 +243,7 @@ fn skeleton(t: &Tier) -> Layer {
         let (p, ix) = cyl_between(V3::new(0.0, y - 0.05, 0.0), V3::new(0.0, y + 0.05, 0.0), 0.115, t.cyl);
         m.push(p, ix, |v| v);
     }
-    add_box(&mut m, V3::new(0.0, 1.42, 0.40), V3::new(0.16, 0.72, 0.06), 0.0);            // sternum
+    add_box(&mut m, V3::new(0.0, 1.42, 0.29), V3::new(0.13, 0.56, 0.04), 0.0);            // sternum
     for i in 0..6 {                                                                           // ribs (arc, open at front)
         let y = 1.78 - i as f32 * 0.185;
         let big_r = 0.52 - i as f32 * 0.028;
@@ -224,26 +260,45 @@ fn skeleton(t: &Tier) -> Layer {
         add_limb(&mut m, V3::new(s * 0.10, 1.96, 0.16), V3::new(s * 0.55, 2.0, 0.14), 0.045, t); // clavicle
         add_limb(&mut m, V3::new(s * 0.58, 1.92, 0.0), V3::new(s * 0.88, 1.28, 0.02), 0.082, t);  // upper arm
         add_limb(&mut m, V3::new(s * 0.88, 1.28, 0.02), V3::new(s * 1.0, 0.68, 0.06), 0.066, t); // forearm
-        add_box(&mut m, V3::new(s * 1.02, 0.42, 0.10), V3::new(0.16, 0.30, 0.05), s * 0.15);       // hand
+        add_box(&mut m, V3::new(s * 1.02, 0.44, 0.10), V3::new(0.13, 0.24, 0.04), s * 0.15);       // hand
         add_limb(&mut m, V3::new(s * 0.24, 0.52, 0.0), V3::new(s * 0.32, -0.10, 0.0), 0.11, t);   // thigh
         add_limb(&mut m, V3::new(s * 0.32, -0.10, 0.0), V3::new(s * 0.34, -1.20, 0.0), 0.09, t);  // shin
-        add_box(&mut m, V3::new(s * 0.34, -1.38, 0.10), V3::new(0.22, 0.09, 0.48), 0.0);          // foot
+        add_box(&mut m, V3::new(s * 0.34, -1.38, 0.10), V3::new(0.20, 0.08, 0.42), 0.0);          // foot
     }
     ("skeleton", vec![(&BONE, m)])
 }
 
 fn muscles(t: &Tier) -> Layer {
+    // Fusiform spindles seated ON the bones (belly proximal, tendon distal),
+    // flat where the real muscle is flat. No free-floating spheres.
     let (mut a, mut b) = (Mesh::default(), Mesh::default());
-    add_sphere(&mut a, V3::new(0.0, 1.28, 0.30), V3::new(0.34, 0.44, 0.17), t);           // abdomen
+    let v = V3::new;
     for s in [-1.0f32, 1.0] {
-        add_sphere(&mut a, V3::new(s * 0.28, 1.74, 0.28), V3::new(0.30, 0.22, 0.15), t); // pecs
-        add_sphere(&mut a, V3::new(s * 0.62, 1.86, 0.0), V3::splat(0.18), t);             // deltoid
-        add_limb(&mut a, V3::new(s * 0.66, 1.80, 0.04), V3::new(s * 0.88, 1.34, 0.06), 0.135, t); // biceps
-        add_limb(&mut b, V3::new(s * 0.90, 1.30, 0.0), V3::new(s * 1.0, 0.78, 0.04), 0.105, t);   // forearm
-        add_limb(&mut a, V3::new(s * 0.26, 0.42, 0.10), V3::new(s * 0.33, -0.32, 0.08), 0.19, t); // quads
-        add_sphere(&mut b, V3::new(s * 0.35, -0.62, -0.11), V3::new(0.13, 0.30, 0.16), t);        // calf
-        add_sphere(&mut b, V3::new(s * 0.26, 0.72, -0.24), V3::new(0.24, 0.26, 0.16), t);         // glute
-        add_limb(&mut b, V3::new(s * 0.30, 0.40, -0.14), V3::new(s * 0.34, -0.30, -0.10), 0.15, t);// hamstring
+        // --- torso front
+        add_spindle(&mut a, v(s * 0.04, 1.79, 0.30), v(s * 0.54, 1.89, 0.13), 0.168, 1.0, 0.48, 0.8, t); // pectoralis
+        for i in 0..3 { // rectus abdominis segments (paired)
+            let y = 1.56 - i as f32 * 0.28;
+            add_spindle(&mut a, v(s * 0.13, y, 0.325), v(s * 0.13, y - 0.26, 0.295), 0.092, 1.0, 0.40, 1.0, t);
+        }
+        add_spindle(&mut b, v(s * 0.31, 1.56, 0.27), v(s * 0.37, 0.96, 0.16), 0.115, 1.0, 0.50, 0.8, t); // obliques
+        // --- torso back
+        add_spindle(&mut b, v(s * 0.07, 2.04, -0.24), v(s * 0.44, 1.76, -0.34), 0.120, 1.0, 0.42, 0.8, t); // trapezius
+        add_spindle(&mut b, v(s * 0.16, 1.82, -0.41), v(s * 0.43, 1.04, -0.34), 0.150, 1.0, 0.38, 0.75, t); // latissimus (outside ribcage)
+        add_spindle(&mut a, v(s * 0.12, 1.96, -0.34), v(s * 0.12, 0.76, -0.32), 0.082, 1.0, 0.55, 0.9, t); // erector spinae
+        // --- arm
+        add_spindle(&mut a, v(s * 0.50, 2.03, 0.0), v(s * 0.66, 1.63, 0.02), 0.140, 1.0, 0.85, 0.65, t);  // deltoid cap
+        add_spindle(&mut a, v(s * 0.60, 1.89, 0.075), v(s * 0.86, 1.37, 0.085), 0.098, 1.0, 0.85, 0.65, t); // biceps
+        add_spindle(&mut b, v(s * 0.60, 1.89, -0.075), v(s * 0.87, 1.39, -0.045), 0.108, 1.0, 0.85, 0.65, t); // triceps
+        add_spindle(&mut a, v(s * 0.90, 1.27, 0.05), v(s * 0.99, 0.75, 0.07), 0.080, 1.0, 0.85, 0.7, t);   // forearm
+        // --- leg
+        add_spindle(&mut a, v(s * 0.20, 0.82, -0.20), v(s * 0.28, 0.32, -0.16), 0.150, 1.0, 0.55, 0.7, t); // gluteus
+        add_spindle(&mut a, v(s * 0.26, 0.48, 0.11), v(s * 0.31, -0.27, 0.11), 0.130, 1.0, 0.80, 0.7, t);  // rectus femoris
+        add_spindle(&mut b, v(s * 0.35, 0.44, 0.0), v(s * 0.40, -0.23, 0.0), 0.115, 1.0, 0.85, 0.7, t);    // vastus lateralis
+        add_spindle(&mut b, v(s * 0.18, 0.40, 0.07), v(s * 0.23, -0.29, 0.03), 0.095, 1.0, 0.85, 0.7, t);  // vastus medialis
+        add_spindle(&mut b, v(s * 0.26, 0.45, -0.12), v(s * 0.33, -0.34, -0.10), 0.120, 1.0, 0.85, 0.7, t); // hamstrings
+        add_spindle(&mut a, v(s * 0.30, -0.18, -0.10), v(s * 0.33, -1.04, -0.03), 0.098, 1.0, 0.9, 0.6, t); // gastrocnemius (medial head)
+        add_spindle(&mut b, v(s * 0.39, -0.20, -0.09), v(s * 0.345, -1.07, -0.02), 0.085, 1.0, 0.9, 0.6, t); // gastrocnemius (lateral head)
+        add_spindle(&mut b, v(s * 0.33, -0.25, 0.10), v(s * 0.34, -1.04, 0.06), 0.064, 1.0, 0.8, 0.8, t);  // tibialis anterior
     }
     ("muscles", vec![(&MUSCLE_A, a), (&MUSCLE_B, b)])
 }

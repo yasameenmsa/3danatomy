@@ -13,23 +13,26 @@
     <div id="app">
       <header>
         <h1>التشريح ثلاثي الأبعاد</h1>
-        <span class="sub">Open3DModel Anatomy Suite — عارض مُحسَّن: Meshopt + LOD + رسم عند الطلب</span>
+        <span class="sub">Open3DModel Anatomy Suite — النماذج الأصلية كاملة التفاصيل + عارض خفيف (رسم عند الطلب)</span>
       </header>
 
       <main>
         <aside>
           <section>
-            <h2>الأنظمة التشريحية (تُحمَّل تدريجيًا عند التفعيل)</h2>
-            <div id="layers"></div>
-            <p class="hint">إيقاف طبقة = تفريغ مصادرها من الذاكرة فورًا، لا إخفاء فقط.</p>
+            <h2>كتالوج النماذج الأصلية (كما في الموقع السابق)</h2>
+            <p><select id="modelSelect" aria-label="اختر نموذجًا"></select></p>
+            <p><span id="modelState" class="state loading">يُحمَّل…</span></p>
+            <progress id="modelProgress" max="1" value="0"></progress>
+            <p class="hint" id="modelDesc"></p>
+            <p class="hint">نموذج نشط واحد في الذاكرة: اختيار نموذج آخر يفرّغ السابق كاملًا.</p>
           </section>
 
           <section>
             <h2>نموذج حقيقي (GLB)</h2>
             <p><input id="file" type="file" accept=".glb,.gltf" /></p>
             <p><input id="url" type="url" placeholder="https://…/model-lite.glb" dir="ltr" /></p>
-            <button id="loadUrl">تحميل كهيكل عظمي</button>
-            <p class="hint">يُستبدل الهيكل الحالي بنموذجك ويُفرَّغ القديم كاملًا. شغّل
+            <button id="loadUrl">تحميل النموذج المخصص</button>
+            <p class="hint">يُستبدل النموذج الحالي بنموذجك ويُفرَّغ القديم كاملًا. شغّل
               <code dir="ltr">npm run inspect</code> على الملف قبل النشر.</p>
           </section>
 
@@ -63,7 +66,7 @@
         <span>وضع الأداء: <b id="lod">—</b></span>
         <span>المثلثات: <b id="tris">0</b></span>
         <span>Draw calls: <b id="calls">0</b></span>
-        <span>طبقات بالذاكرة: <b id="layersMem">0</b></span>
+        <span>نموذج نشط: <b id="layersMem">0</b></span>
         <span>JS heap: <b id="heap">n/a</b></span>
         <span class="budget">الميزانية: &lt;10MB · &lt;300k مثلث · &lt;100 draw calls · خامات ≤1024px</span>
       </footer>

@@ -1,5 +1,7 @@
 node_modules/
 .env
+public/draco/
+public/models-rust/
 dist/
 tools/modelgen/target/
 .DS_Store

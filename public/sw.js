@@ -2,7 +2,7 @@
  * GLBs: cache-first (they're immutable/hashed in production).
  * JS/CSS: stale-while-revalidate. Navigation: network-first, cache fallback.
  */
-const VERSION = 'anatomy-v1';
+const VERSION = 'anatomy-v2';
 const MODEL_CACHE = `${VERSION}-models`;
 const STATIC_CACHE = `${VERSION}-static`;
 

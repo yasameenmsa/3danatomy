@@ -1,17 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { layerById, type LayerId } from './config';
 import { pickLod, type LodDecision } from './lod';
 import { disposeObject } from './dispose';
-import { buildPlaceholderSkeleton } from './placeholder';
 
-export type LayerState = 'off' | 'loading' | 'ready' | 'error';
+export type LoadState = 'loading' | 'ready' | 'error';
 
 export interface ViewerEvents {
-  onLayerState?: (id: LayerId, state: LayerState, detail?: string) => void;
-  onProgress?: (id: LayerId, fraction: number) => void;
+  onState?: (state: LoadState, detail?: string) => void;
+  onProgress?: (fraction: number) => void;
   onStats?: (s: ViewerStats) => void;
 }
 
@@ -19,21 +18,23 @@ export interface ViewerStats {
   drawCalls: number;
   triangles: number;
   jsHeapMB: number | null;
-  layersInMemory: number;
+  modelsInMemory: number;
 }
 
 /**
- * Optimized anatomy viewer.
+ * Lightest viewer for the original Open3DModel catalog.
  *
- * - Render on demand: `renderer.render()` runs only when the controls fire
- *   `change`, the scene resizes, or a layer loads — never a rAF loop.
- *   (OrbitControls damping is OFF on purpose: damping needs per-frame updates.)
- * - Meshopt decoder only (13 KB module). No KTX2/Basis: shipped models are
- *   texture-free by construction, so a GPU transcoder would be dead weight.
- * - One model per layer in memory; switching/toggling disposes geometries,
- *   materials and textures, then `renderer.renderLists.dispose()`.
- * - A procedural placeholder is on screen instantly, replaced by the real
- *   skeleton the moment its GLB arrives.
+ * - Original GLBs are Draco-compressed and shipped byte-identical
+ *   (re-encoding to Meshopt measured larger: 5.4 MB vs 3.4 MB), so the
+ *   viewer carries a Draco decoder (fetched lazily from /draco/) plus the
+ *   tiny Meshopt decoder for externally optimized custom models.
+ * - Exactly one model (or the full-anatomy composite group) in memory:
+ *   loading anything new disposes the previous subtree completely —
+ *   geometries, materials, textures — then `renderLists.dispose()`.
+ * - Render on demand: `renderer.render()` runs only on control `change`,
+ *   resize, or load completion. No rAF loop, no damping, no shadows.
+ * - Pixel ratio / antialias tier from `pickLod()` (device capability);
+ *   model detail itself is never reduced.
  */
 export class AnatomyViewer {
   readonly lod: LodDecision;
@@ -42,14 +43,12 @@ export class AnatomyViewer {
   private camera: THREE.PerspectiveCamera;
   private controls: OrbitControls;
   private loader = new GLTFLoader();
-  private layers = new Map<LayerId, { group: THREE.Group | null; state: LayerState; gen: number }>();
-  private placeholder: THREE.Group;
+  private current: THREE.Group | null = null;
+  private gen = 0;
   private raf = 0;
   private needsRender = false;
   private resizeObs: ResizeObserver;
   private events: ViewerEvents;
-  /** Per-layer URL overrides (user-supplied file/URL), keyed by layer id. */
-  private overrides = new Map<LayerId, string>();
 
   constructor(private container: HTMLElement, events: ViewerEvents = {}) {
     this.events = events;
@@ -63,7 +62,7 @@ export class AnatomyViewer {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.lod.pixelRatioCap));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.shadowMap.enabled = false; // shadows are a mobile GPU killer
+    this.renderer.shadowMap.enabled = false;
     container.appendChild(this.renderer.domElement);
 
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
@@ -81,13 +80,9 @@ export class AnatomyViewer {
     this.controls.enableDamping = false; // render-on-demand (see class doc)
     this.controls.addEventListener('change', () => this.requestRender());
 
-    // Meshopt only (fast phone decode for externally optimized GLBs;
-    // Rust-generated models are plain and skip the decoder entirely).
+    const draco = new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
+    this.loader.setDRACOLoader(draco);
     this.loader.setMeshoptDecoder(MeshoptDecoder);
-
-    this.placeholder = buildPlaceholderSkeleton();
-    this.scene.add(this.placeholder);
-    this.frameObject(this.placeholder);
 
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(container);
@@ -123,82 +118,61 @@ export class AnatomyViewer {
     const box = new THREE.Box3().setFromObject(obj);
     if (box.isEmpty()) return;
     const center = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3()).length();
-    const dist = size * 1.15;
+    const radius = box.getSize(new THREE.Vector3()).length() / 2 || 1;
+    // Fit the bounding sphere in both axes so tall models are never cropped.
+    const vFov = THREE.MathUtils.degToRad(this.camera.fov);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * this.camera.aspect);
+    const dist = radius / Math.sin(Math.min(vFov, hFov) / 2) * 1.02;
     const dir = this.camera.position.clone().sub(this.controls.target).normalize();
     this.controls.target.copy(center);
-    this.camera.position.copy(center).addScaledVector(dir, dist || 5);
+    this.camera.position.copy(center).addScaledVector(dir, dist);
     this.controls.update();
   }
 
-  /** Content URL for a layer: user override > tier LOD > default. */
-  private urlFor(id: LayerId, bustCache = false): string {
-    const base = this.overrides.get(id) ?? layerById(id)[this.lod.tier];
-    const url = new URL(base, location.href).toString();
-    return bustCache ? `${url}${url.includes('?') ? '&' : '?'}stress=${Date.now()}` : url;
-  }
-
-  /** Point a layer at a user-supplied file URL or remote GLB. */
-  setLayerSource(id: LayerId, url: string): void {
-    this.overrides.set(id, url);
-    if (this.state(id) !== 'off') void this.setLayerVisible(id, true);
-  }
-
-  state(id: LayerId): LayerState {
-    return this.layers.get(id)?.state ?? 'off';
+  private disposeCurrent(): void {
+    if (!this.current) return;
+    this.scene.remove(this.current);
+    disposeObject(this.current);
+    this.current = null;
+    this.renderer.renderLists.dispose();
   }
 
   /**
-   * Toggle a layer. ON: stream its GLB (progress reported), keep the
-   * placeholder until the skeleton is ready. OFF: remove + dispose now —
-   * memory is actually freed, not just hidden.
+   * Load one catalog model (or the full-anatomy composite when `urls` holds
+   * several files stacked in one group, as the previous site did).
+   * The previous model is disposed first — never two models in memory.
    */
-  async setLayerVisible(id: LayerId, visible: boolean, opts: { bustCache?: boolean } = {}): Promise<void> {
-    const prev = this.layers.get(id);
-    const gen = (prev?.gen ?? 0) + 1;
-
-    if (!visible) {
-      if (prev?.group) {
-        this.scene.remove(prev.group);
-        disposeObject(prev.group);
-        this.renderer.renderLists.dispose();
-      }
-      this.layers.set(id, { group: null, state: 'off', gen });
-      this.events.onLayerState?.(id, 'off');
-      this.requestRender();
-      return;
-    }
-
-    this.layers.set(id, { group: prev?.group ?? null, state: 'loading', gen });
-    this.events.onLayerState?.(id, 'loading');
+  async loadModel(urls: string[], opts: { bustCache?: boolean } = {}): Promise<void> {
+    const gen = ++this.gen;
+    this.disposeCurrent();
+    this.events.onState?.('loading');
+    this.requestRender();
+    const group = new THREE.Group();
     try {
-      const gltf = await this.loader.loadAsync(this.urlFor(id, opts.bustCache), (e) => {
-        if (e.total > 0) this.events.onProgress?.(id, e.loaded / e.total);
-      });
-      // Stale result (user toggled again meanwhile): dispose, don't keep two models.
-      if (this.layers.get(id)?.gen !== gen) {
-        disposeObject(gltf.scene);
-        this.renderer.renderLists.dispose();
-        return;
+      for (const base of urls) {
+        const url = new URL(base, location.href).toString();
+        const finalUrl = opts.bustCache ? `${url}${url.includes('?') ? '&' : '?'}stress=${Date.now()}` : url;
+        const gltf = await this.loader.loadAsync(finalUrl, (e) => {
+          if (e.total > 0) this.events.onProgress?.(e.loaded / e.total);
+        });
+        if (this.gen !== gen) { // superseded while loading: discard, keep one model
+          disposeObject(gltf.scene);
+          this.renderer.renderLists.dispose();
+          return;
+        }
+        group.add(gltf.scene);
       }
-      gltf.scene.name = `layer:${id}`;
-      if (prev?.group) { this.scene.remove(prev.group); disposeObject(prev.group); }
-
-      this.scene.add(gltf.scene);
-      this.layers.set(id, { group: gltf.scene, state: 'ready', gen });
-
-      if (id === 'skeleton') {
-        // Real skeleton replaces the procedural placeholder.
-        this.scene.remove(this.placeholder);
-        disposeObject(this.placeholder);
-        this.frameObject(gltf.scene);
-      }
-      this.events.onLayerState?.(id, 'ready');
+      this.current = group;
+      this.scene.add(group);
+      this.frameObject(group);
+      this.events.onState?.('ready');
       this.requestRender();
     } catch (err) {
-      if (this.layers.get(id)?.gen === gen) {
-        this.layers.set(id, { group: null, state: 'error', gen });
-        this.events.onLayerState?.(id, 'error', err instanceof Error ? err.message : String(err));
+      disposeObject(group);
+      this.renderer.renderLists.dispose();
+      if (this.gen === gen) {
+        this.events.onState?.('error', err instanceof Error ? err.message : String(err));
+        this.requestRender();
       }
     }
   }
@@ -210,20 +184,22 @@ export class AnatomyViewer {
       drawCalls: info.calls,
       triangles: info.triangles,
       jsHeapMB: mem ? Math.round((mem.usedJSHeapSize / 1048576) * 10) / 10 : null,
-      layersInMemory: [...this.layers.values()].filter((l) => l.group).length,
+      modelsInMemory: this.current ? 1 : 0,
     };
   }
 
-  /** Weak-device harness: open/close every layer `cycles` times, report heap drift. */
-  async stressTest(cycles = 5): Promise<{ heapBefore: number | null; heapAfter: number | null }> {
+  /** Weak-device harness: open/close each model set `cycles` times, report heap drift. */
+  async stressTest(modelSets: string[][], cycles = 5): Promise<{ heapBefore: number | null; heapAfter: number | null }> {
     const heap = () => this.stats().jsHeapMB;
     const before = heap();
-    const ids: LayerId[] = ['skeleton', 'muscles', 'nerves', 'vessels'];
     for (let i = 0; i < cycles; i++) {
-      for (const id of ids) await this.setLayerVisible(id, true, { bustCache: true });
-      for (const id of ids) await this.setLayerVisible(id, false);
+      for (const urls of modelSets) {
+        await this.loadModel(urls, { bustCache: true });
+        this.disposeCurrent();
+        this.requestRender();
+      }
     }
-    await this.setLayerVisible('skeleton', true);
+    if (modelSets.length) await this.loadModel(modelSets[0]);
     return { heapBefore: before, heapAfter: heap() };
   }
 
@@ -231,9 +207,7 @@ export class AnatomyViewer {
     cancelAnimationFrame(this.raf);
     this.resizeObs.disconnect();
     this.controls.dispose();
-    for (const l of this.layers.values()) if (l.group) disposeObject(l.group);
-    disposeObject(this.placeholder);
-    this.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry?.dispose(); });
+    this.disposeCurrent();
     this.renderer.renderLists.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

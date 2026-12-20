@@ -74,30 +74,39 @@ export function inspectGlb(path) {
   });
 
   const fileMB = buf.length / 1048576;
+  // problems: {msg, fail}. Triangles/draw calls are WARN-only: shipped
+  // originals deliberately keep full detail (e.g. overview-skeleton:
+  // 508k tris / 144 calls) — still reported so nobody is surprised.
   const problems = [];
-  if (fileMB > BUDGET.fileMB) problems.push(`file ${fileMB.toFixed(2)}MB > ${BUDGET.fileMB}MB`);
-  else if (fileMB > BUDGET.fileWarnMB) problems.push(`file ${fileMB.toFixed(2)}MB > warn ${BUDGET.fileWarnMB}MB`);
-  if (triangles > BUDGET.triangles) problems.push(`${triangles} triangles > ${BUDGET.triangles}`);
-  if (primitives > BUDGET.drawCalls) problems.push(`${primitives} primitives/draw calls > ${BUDGET.drawCalls}`);
+  if (fileMB > BUDGET.fileMB) problems.push({ msg: `file ${fileMB.toFixed(2)}MB > ${BUDGET.fileMB}MB`, fail: true });
+  else if (fileMB > BUDGET.fileWarnMB) problems.push({ msg: `file ${fileMB.toFixed(2)}MB > warn ${BUDGET.fileWarnMB}MB`, fail: false });
+  if (triangles > BUDGET.triangles) problems.push({ msg: `${triangles} triangles > ${BUDGET.triangles} (original detail kept)`, fail: false });
+  if (primitives > BUDGET.drawCalls) problems.push({ msg: `${primitives} primitives/draw calls > ${BUDGET.drawCalls} (original detail kept)`, fail: false });
   for (const t of textures) {
     if (t.width && (t.width > BUDGET.texturePx || t.height > BUDGET.texturePx)) {
-      problems.push(`texture ${t.width}x${t.height} > ${BUDGET.texturePx}px`);
+      problems.push({ msg: `texture ${t.width}x${t.height} > ${BUDGET.texturePx}px`, fail: true });
     }
   }
   return {
     path, fileMB, triangles, vertices,
     meshes: (json.meshes ?? []).length, primitives,
     nodes: (json.nodes ?? []).length, textures, problems,
-    failed: problems.some((p) => !p.includes('warn')),
+    failed: problems.some((p) => p.fail),
   };
 }
 
 function collect(targets) {
   const files = [];
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (extname(e.name) === '.glb') files.push(p);
+    }
+  };
   for (const t of targets) {
-    if (statSync(t).isDirectory()) {
-      for (const f of readdirSync(t).sort()) if (extname(f) === '.glb') files.push(join(t, f));
-    } else files.push(t);
+    if (statSync(t).isDirectory()) walk(t);
+    else files.push(t);
   }
   return files;
 }
@@ -110,11 +119,13 @@ let anyFail = false;
 for (const f of collect(targets)) {
   const r = inspectGlb(f);
   anyFail ||= r.failed;
-  const tex = r.textures.map((t) => `${t.mimeType} ${t.width ?? '?'}x${t.height ?? '?'} ${Math.round(t.bytes / 1024)}KB`).join(', ') || 'none';
+  const texKB = Math.round(r.textures.reduce((s, t) => s + t.bytes, 0) / 1024);
+  const texMax = r.textures.reduce((m, t) => Math.max(m, t.width ?? 0), 0);
+  const tex = r.textures.length ? `${r.textures.length} images, ${texKB}KB total, max ${texMax}px` : 'none';
   console.log(`\n${f}`);
   console.log(`  size ${r.fileMB.toFixed(3)} MB · triangles ${r.triangles.toLocaleString()} · vertices ${r.vertices.toLocaleString()}`);
   console.log(`  meshes ${r.meshes} · primitives(draw calls) ${r.primitives} · nodes ${r.nodes} · textures: ${tex}`);
-  for (const p of r.problems) console.log(`  ${r.failed && !p.includes('warn') ? 'FAIL' : 'WARN'}  ${p}`);
+  for (const p of r.problems) console.log(`  ${p.fail ? 'FAIL' : 'WARN'}  ${p.msg}`);
   if (!r.problems.length) console.log('  OK — within budget');
 }
 if (strict && anyFail) { console.error('\nBudget exceeded (--strict).'); process.exit(1); }
