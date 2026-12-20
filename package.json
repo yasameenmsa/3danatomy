@@ -1,0 +1,27 @@
+{
+  "name": "3danatomy",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Open3DModel anatomy suite — Rust-generated GLB models (tools/modelgen) + lightest Three.js viewer (lazy chunk, render-on-demand, progressive layers)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "models": "cargo run --release --quiet --manifest-path tools/modelgen/Cargo.toml -- public/models && node scripts/inspect.mjs --strict public/models",
+    "optimize": "node scripts/optimize.mjs",
+    "inspect": "node scripts/inspect.mjs public/models",
+    "inspect:strict": "node scripts/inspect.mjs --strict public/models"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@gltf-transform/core": "^4.5.1",
+    "@types/three": "^0.187.0",
+    "meshoptimizer": "^0.22.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.4"
+  }
+}

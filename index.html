@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="عارض تشريح ثلاثي الأبعاد خفيف — Open3DModel Anatomy Suite" />
+    <meta name="theme-color" content="#070b14" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <title>Open3DModel — Anatomy Suite</title>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <h1>التشريح ثلاثي الأبعاد</h1>
+        <span class="sub">Open3DModel Anatomy Suite — عارض مُحسَّن: Meshopt + LOD + رسم عند الطلب</span>
+      </header>
+
+      <main>
+        <aside>
+          <section>
+            <h2>الأنظمة التشريحية (تُحمَّل تدريجيًا عند التفعيل)</h2>
+            <div id="layers"></div>
+            <p class="hint">إيقاف طبقة = تفريغ مصادرها من الذاكرة فورًا، لا إخفاء فقط.</p>
+          </section>
+
+          <section>
+            <h2>نموذج حقيقي (GLB)</h2>
+            <p><input id="file" type="file" accept=".glb,.gltf" /></p>
+            <p><input id="url" type="url" placeholder="https://…/model-lite.glb" dir="ltr" /></p>
+            <button id="loadUrl">تحميل كهيكل عظمي</button>
+            <p class="hint">يُستبدل الهيكل الحالي بنموذجك ويُفرَّغ القديم كاملًا. شغّل
+              <code dir="ltr">npm run inspect</code> على الملف قبل النشر.</p>
+          </section>
+
+          <section>
+            <h2>اختبار جهاز ضعيف</h2>
+            <button id="stress" class="danger">فتح/إغلاق كل الطبقات ×5</button>
+            <p class="hint" id="stressResult">يجب ألا تتسرب الذاكرة عبر ٥ دورات كاملة.</p>
+          </section>
+        </aside>
+
+        <div id="viewport" aria-label="3D viewport">
+          <!-- Instant placeholder: painted with the HTML, removed when the Three.js canvas mounts. -->
+          <svg class="ph-skeleton" viewBox="0 0 200 260" fill="none" stroke="#e8dcc3" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+            <circle cx="100" cy="26" r="15" />
+            <path d="M92 38 Q100 46 108 38" />
+            <path d="M100 44 V118" />
+            <path d="M78 62 Q100 54 122 62" />
+            <path d="M76 78 Q100 70 124 78" />
+            <path d="M80 94 Q100 86 120 94" />
+            <path d="M84 110 Q100 103 116 110" />
+            <path d="M100 58 V112" stroke-width="5" />
+            <ellipse cx="100" cy="126" rx="20" ry="10" />
+            <path d="M84 120 L64 150 L58 196 M116 120 L136 150 L142 196" />
+            <path d="M88 136 L86 200 L84 244 M112 136 L114 200 L116 244" />
+            <path d="M82 244 h12 M106 244 h12" />
+          </svg>
+        </div>
+      </main>
+
+      <footer id="statsbar">
+        <span>وضع الأداء: <b id="lod">—</b></span>
+        <span>المثلثات: <b id="tris">0</b></span>
+        <span>Draw calls: <b id="calls">0</b></span>
+        <span>طبقات بالذاكرة: <b id="layersMem">0</b></span>
+        <span>JS heap: <b id="heap">n/a</b></span>
+        <span class="budget">الميزانية: &lt;10MB · &lt;300k مثلث · &lt;100 draw calls · خامات ≤1024px</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

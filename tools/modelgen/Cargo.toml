@@ -1,0 +1,18 @@
+[package]
+name = "modelgen"
+version = "1.0.0"
+edition = "2021"
+description = "Zero-dependency parametric anatomy model generator (Rust → GLB, desktop + mobile LOD)"
+
+[[bin]]
+name = "modelgen"
+path = "src/main.rs"
+
+# Zero crates.io dependencies on purpose: builds offline in seconds and the
+# generated assets carry no runtime cost at all (Rust runs at build time only).
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

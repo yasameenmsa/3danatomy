@@ -1,0 +1,13 @@
+{
+  "name": "Open3DModel Anatomy Suite",
+  "short_name": "3D Anatomy",
+  "description": "عارض تشريح ثلاثي الأبعاد خفيف للهواتف",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
