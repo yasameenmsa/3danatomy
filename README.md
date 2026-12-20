@@ -35,10 +35,16 @@ npm run models -- ../open3dmodel-app   # copies GLBs byte-identical, regenerates
 
 ## Viewer
 
-- **Catalog picker** grouped by the original regions (32 entries), default
-  `full-anatomy`: the composite stack exactly as the previous CEO viewer
-  built it (overview-skeleton + muscles-thorax-abdomen + upper-limb +
-  lower-limb in one group).
+- **Start: bones only.** The default view is `overview-skeleton`. The
+  **«عرض المزيد»** button loads the composite stack as the previous CEO
+  viewer built it (overview-skeleton + muscles-thorax-abdomen + upper-limb +
+  lower-limb in one group); the button toggles back to bones-only.
+- **Both sides shown**: the limb/trunk assets are single-side (right).
+  Like the original site, the viewer mirrors them (clone with negative X
+  scale about the skeleton midline — trunk additionally aligned onto the
+  skeleton center, since it is authored around x=0 vs the skeleton's
+  x≈-0.13), so the left arm/leg/trunk muscles render too. The same
+  mirroring applies to single-side catalog entries (e.g. upper-limb).
 - **Decoders**: Draco (wasm from `public/draco/`, copied from the three
   package by `scripts/copy-draco.mjs`) for the originals; Meshopt for
   externally optimized custom models loaded via file/URL.

@@ -41,6 +41,17 @@ if (!entries.length) { console.error('No catalog entries parsed'); process.exit(
 // Composite "full anatomy" stacking, exactly as CeoAnatomyModel.tsx did.
 const COMPOSITE = ['models/open3d/overview-skeleton.glb', 'models/open3d/muscles-thorax-abdomen.glb', 'models/open3d/upper-limb.glb', 'models/open3d/lower-limb.glb'];
 
+// Unilateral (single-side) entries the original site mirrored via
+// shouldMirrorMesh/UNILATERAL_PREFIXES, plus the remaining unilateral
+// nerves it missed. Mirroring reconstructs the missing left side.
+const MIRROR_KEYS = new Set([
+  'upper-limb', 'lower-limb', 'hand', 'rotator-cuff', 'shoulder-complete', 'elbow-complete',
+  'upper-limb-bones', 'shoulder-joints', 'axio-appendicular', 'arm-muscles', 'forearm-muscles',
+  'brachial-plexus', 'radial-nerve', 'median-nerve', 'axillary-nerve', 'ulnar-nerve',
+  'musculocutaneous-nerve', 'hip-complete', 'knee-complete', 'ankle-foot-complete',
+  'lower-limb-attachments', 'trunk-muscles', 'inguinal-femoral', 'pelvis-perineum',
+]);
+
 const uniqueFiles = [...new Set(entries.map((e) => e.file))];
 const manifest = {};
 let totalBytes = 0;
@@ -64,7 +75,8 @@ writeFileSync(join(root, 'public', 'models', 'manifest.json'), JSON.stringify(ma
 const q = (s) => JSON.stringify(s);
 const lines = entries.map((e) => {
   const files = e.key === 'full-anatomy' ? COMPOSITE : [e.file];
-  return `  { key: ${q(e.key)}, region: ${q(e.region)}, labelEn: ${q(e.labelEn)}, labelAr: ${q(e.labelAr)}, descriptionEn: ${q(e.descriptionEn)}, descriptionAr: ${q(e.descriptionAr)}, files: [${files.map(q).join(', ')}] },`;
+  const mirror = e.key !== 'full-anatomy' && MIRROR_KEYS.has(e.key) ? ', mirror: true' : '';
+  return `  { key: ${q(e.key)}, region: ${q(e.region)}, labelEn: ${q(e.labelEn)}, labelAr: ${q(e.labelAr)}, descriptionEn: ${q(e.descriptionEn)}, descriptionAr: ${q(e.descriptionAr)}, files: [${files.map(q).join(', ')}]${mirror} },`;
 });
 writeFileSync(join(root, 'src', 'catalog.ts'), `/**
  * Open3DModel catalog — entries ported verbatim (keys, regions, Ar/En labels
@@ -83,6 +95,8 @@ export interface CatalogEntry {
   descriptionEn: string;
   descriptionAr: string;
   files: string[];
+  /** Single-side source asset: viewer mirrors it to reconstruct the other side. */
+  mirror?: boolean;
 }
 
 export const CATALOG: CatalogEntry[] = [

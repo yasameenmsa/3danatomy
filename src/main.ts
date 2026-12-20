@@ -1,6 +1,6 @@
 import './style.css';
 import { CATALOG, catalogByKey, type CatalogEntry } from './catalog';
-import type { AnatomyViewer } from './viewer'; // type-only: zero runtime cost
+import type { AnatomyViewer, ModelPart } from './viewer'; // type-only: zero runtime cost
 
 /**
  * Lightest shell: paints immediately (inline SVG skeleton in index.html),
@@ -14,7 +14,22 @@ const descEl = $('#modelDesc');
 const stateEl = $('#modelState');
 const progressEl = $('#modelProgress') as HTMLProgressElement;
 let viewer: AnatomyViewer | null = null;
-let desired: CatalogEntry = catalogByKey('full-anatomy'); // original site's default
+let desired: CatalogEntry = catalogByKey('overview-skeleton'); // start: bones only
+
+/** Parts for a catalog entry. Full-anatomy stacks like the original site,
+ *  plus: trunk aligned onto the skeleton midline, limbs mirrored to the
+ *  left side (single-side assets), so both sides render muscles. */
+function partsFor(entry: CatalogEntry): ModelPart[] {
+  if (entry.key === 'full-anatomy') {
+    return [
+      { url: 'models/open3d/overview-skeleton.glb' },
+      { url: 'models/open3d/muscles-thorax-abdomen.glb', alignToRef: true, mirror: true },
+      { url: 'models/open3d/upper-limb.glb', mirror: true },
+      { url: 'models/open3d/lower-limb.glb', mirror: true },
+    ];
+  }
+  return entry.files.map((url) => ({ url, mirror: entry.mirror }));
+}
 let svgRemoved = false;
 
 // Catalog picker, grouped by the original regions.
@@ -31,26 +46,34 @@ for (const region of [...new Set(CATALOG.map((e) => e.region))]) {
 }
 select.value = desired.key;
 
+const moreBtn = $('#moreBtn') as HTMLButtonElement;
 function loadEntry(entry: CatalogEntry): void {
   desired = entry;
+  select.value = entry.key;
+  moreBtn.textContent = entry.key === 'full-anatomy'
+    ? 'إخفاء العضلات — العظام فقط'
+    : 'عرض المزيد: التشريح الكامل بعضلاته وأوعيته';
   descEl.innerHTML = `<b>${entry.labelAr}</b> — ${entry.descriptionAr}<br><span dir="ltr">${entry.labelEn}. ${entry.descriptionEn}</span>`;
-  if (viewer) void viewer.loadModel(entry.files);
+  if (viewer) void viewer.loadModel(partsFor(entry));
 }
 select.addEventListener('change', () => loadEntry(catalogByKey(select.value)));
+moreBtn.addEventListener('click', () => {
+  loadEntry(desired.key === 'full-anatomy' ? catalogByKey('overview-skeleton') : catalogByKey('full-anatomy'));
+});
 descEl.innerHTML = `<b>${desired.labelAr}</b> — ${desired.descriptionAr}`;
 
 $('#file').addEventListener('change', (e) => {
   const f = (e.target as HTMLInputElement).files?.[0];
   if (f && viewer) {
     descEl.textContent = `نموذج مخصص: ${f.name}`;
-    void viewer.loadModel([URL.createObjectURL(f)]);
+    void viewer.loadModel([{ url: URL.createObjectURL(f) }]);
   }
 });
 $('#loadUrl').addEventListener('click', () => {
   const url = $('#url') as HTMLInputElement;
   if (url.value.trim() && viewer) {
     descEl.textContent = 'نموذج مخصص (رابط خارجي)';
-    void viewer.loadModel([url.value.trim()]);
+    void viewer.loadModel([{ url: url.value.trim() }]);
   }
 });
 
@@ -61,18 +84,18 @@ $('#stress').addEventListener('click', async (e) => {
   btn.disabled = true;
   const out = $('#stressResult');
   out.textContent = 'جارٍ ٥ دورات × ٥ نماذج أصلية ثقيلة (فتح/إغلاق كامل)…';
-  const sets = [
-    ['models/open3d/upper-limb.glb'],
-    ['models/open3d/lower-limb.glb'],
-    ['models/open3d/overview-skeleton.glb'],
-    ['models/open3d/hand.glb'],
-    ['models/open3d/zone-shoulder.glb'],
+  const sets: ModelPart[][] = [
+    [{ url: 'models/open3d/upper-limb.glb' }],
+    [{ url: 'models/open3d/lower-limb.glb' }],
+    [{ url: 'models/open3d/overview-skeleton.glb' }],
+    [{ url: 'models/open3d/hand.glb' }],
+    [{ url: 'models/open3d/zone-shoulder.glb' }],
   ];
   const { heapBefore, heapAfter } = await viewer.stressTest(sets, 5);
   out.textContent =
     `اكتمل: JS heap قبل ${heapBefore ?? 'n/a'}MB ← بعد ${heapAfter ?? 'n/a'}MB. ` +
     'أي نموّ مستمر بين الدورات = تسرب يجب إصلاحه قبل النشر.';
-  await viewer.loadModel(desired.files);
+  await viewer.loadModel(partsFor(desired));
   btn.disabled = false;
 });
 
@@ -109,4 +132,4 @@ viewer = new Viewer(viewport, {
 });
 $('#lod').textContent =
   `${viewer.lod.tier === 'mobile' ? 'هاتف (خفيف)' : 'سطح مكتب'} — النماذج أصلية كاملة التفاصيل (بلا تبسيط)`;
-void viewer.loadModel(desired.files);
+void viewer.loadModel(partsFor(desired));

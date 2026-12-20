@@ -21,6 +21,16 @@ export interface ViewerStats {
   modelsInMemory: number;
 }
 
+export interface ModelPart {
+  url: string;
+  /** Mirror a clone about the reference midline (reconstructs the left side
+   *  for single-side assets — the original site did this per-mesh too). */
+  mirror?: boolean;
+  /** Shift this part so its bbox center-x matches the first part's
+   *  (trunk muscles are authored around x=0, the skeleton around x=-0.13). */
+  alignToRef?: boolean;
+}
+
 /**
  * Lightest viewer for the original Open3DModel catalog.
  *
@@ -138,19 +148,25 @@ export class AnatomyViewer {
   }
 
   /**
-   * Load one catalog model (or the full-anatomy composite when `urls` holds
-   * several files stacked in one group, as the previous site did).
-   * The previous model is disposed first — never two models in memory.
+   * Load one catalog model, or the full-anatomy composite (several parts
+   * stacked in one group, as the previous site did). The previous model is
+   * disposed first — never two models in memory. The first part defines
+   * the reference midline (bbox center-x) used for alignment/mirroring.
    */
-  async loadModel(urls: string[], opts: { bustCache?: boolean } = {}): Promise<void> {
+  async loadModel(parts: ModelPart[], opts: { bustCache?: boolean } = {}): Promise<void> {
     const gen = ++this.gen;
     this.disposeCurrent();
     this.events.onState?.('loading');
     this.requestRender();
     const group = new THREE.Group();
+    const centerX = (o: THREE.Object3D): number => {
+      const b = new THREE.Box3().setFromObject(o);
+      return b.isEmpty() ? 0 : (b.min.x + b.max.x) / 2;
+    };
+    let refCx: number | null = null;
     try {
-      for (const base of urls) {
-        const url = new URL(base, location.href).toString();
+      for (const part of parts) {
+        const url = new URL(part.url, location.href).toString();
         const finalUrl = opts.bustCache ? `${url}${url.includes('?') ? '&' : '?'}stress=${Date.now()}` : url;
         const gltf = await this.loader.loadAsync(finalUrl, (e) => {
           if (e.total > 0) this.events.onProgress?.(e.loaded / e.total);
@@ -160,7 +176,18 @@ export class AnatomyViewer {
           this.renderer.renderLists.dispose();
           return;
         }
+        if (refCx === null) refCx = centerX(gltf.scene);
+        const plane = refCx;
+        if (part.alignToRef) gltf.scene.position.x += plane - centerX(gltf.scene);
         group.add(gltf.scene);
+        if (part.mirror) {
+          // Clone shares geometry/materials; mirror about the midline plane.
+          const mirrorGroup = new THREE.Group();
+          mirrorGroup.scale.x = -1;
+          mirrorGroup.position.x = 2 * plane;
+          mirrorGroup.add(gltf.scene.clone(true));
+          group.add(mirrorGroup);
+        }
       }
       this.current = group;
       this.scene.add(group);
@@ -189,7 +216,7 @@ export class AnatomyViewer {
   }
 
   /** Weak-device harness: open/close each model set `cycles` times, report heap drift. */
-  async stressTest(modelSets: string[][], cycles = 5): Promise<{ heapBefore: number | null; heapAfter: number | null }> {
+  async stressTest(modelSets: ModelPart[][], cycles = 5): Promise<{ heapBefore: number | null; heapAfter: number | null }> {
     const heap = () => this.stats().jsHeapMB;
     const before = heap();
     for (let i = 0; i < cycles; i++) {
