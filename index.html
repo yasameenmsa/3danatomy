@@ -8,64 +8,73 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="./assets/icon-BJ7TDcAh.svg" type="image/svg+xml" />
     <title>Open3DModel — Anatomy Suite</title>
-    <script type="module" crossorigin src="./assets/index-DHrOsdm3.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DIt1qhXK.css">
+    <script type="module" crossorigin src="./assets/index-BLAeg_PQ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CCOAKAl7.css">
   </head>
   <body>
     <div id="app">
-      <header>
+      <header id="topbar">
+        <button class="fold-handle" id="foldHeader" type="button" title="طيّ الشريط العلوي" aria-label="طيّ الشريط العلوي" aria-expanded="true">⊟</button>
         <h1>التشريح ثلاثي الأبعاد</h1>
         <span class="sub">Open3DModel Anatomy Suite — النماذج الأصلية كاملة التفاصيل + عارض خفيف (رسم عند الطلب)</span>
       </header>
 
       <main>
-        <aside>
-          <section>
-            <h2>كتالوج النماذج الأصلية (كما في الموقع السابق)</h2>
-            <p><select id="modelSelect" aria-label="اختر نموذجًا"></select></p>
-            <p><button id="moreBtn" type="button">عرض المزيد: التشريح الكامل بعضلاته وأوعيته</button></p>
-            <p><span id="modelState" class="state loading">يُحمَّل…</span></p>
-            <progress id="modelProgress" max="1" value="0"></progress>
-            <p class="hint" id="modelDesc"></p>
-            <p class="hint">نموذج نشط واحد في الذاكرة: اختيار نموذج آخر يفرّغ السابق كاملًا.</p>
-          </section>
+        <aside id="sidebar">
+          <button class="fold-handle aside-handle" id="foldAside" type="button" title="طيّ الكتالوج" aria-label="طيّ الكتالوج" aria-expanded="true">⊟</button>
 
-          <section>
-            <h2>نموذج حقيقي (GLB)</h2>
-            <p><input id="file" type="file" accept=".glb,.gltf" /></p>
-            <p><input id="url" type="url" placeholder="https://…/model-lite.glb" dir="ltr" /></p>
-            <button id="loadUrl">تحميل النموذج المخصص</button>
-            <p class="hint">يُستبدل النموذج الحالي بنموذجك ويُفرَّغ القديم كاملًا. شغّل
-              <code dir="ltr">npm run inspect</code> على الملف قبل النشر.</p>
-          </section>
+          <details class="panel" open>
+            <summary>كتالوج النماذج الأصلية (كما في الموقع السابق)</summary>
+            <div class="panel-body">
+              <select id="modelSelect" aria-label="اختر نموذجًا"></select>
+              <button id="moreBtn" type="button">عرض المزيد: التشريح الكامل بعضلاته وأوعيته</button>
+              <p><span id="modelState" class="state loading">يُحمَّل…</span></p>
+              <progress id="modelProgress" max="1" value="0"></progress>
+              <p class="hint" id="modelDesc"></p>
+              <p class="hint">نموذج نشط واحد في الذاكرة: اختيار نموذج آخر يفرّغ السابق كاملًا.</p>
+            </div>
+          </details>
 
-          <section>
-            <h2>اختبار جهاز ضعيف</h2>
-            <button id="stress" class="danger">فتح/إغلاق كل الطبقات ×5</button>
-            <p class="hint" id="stressResult">يجب ألا تتسرب الذاكرة عبر ٥ دورات كاملة.</p>
-          </section>
+          <details class="panel">
+            <summary>نموذج حقيقي (GLB)</summary>
+            <div class="panel-body">
+              <input id="file" type="file" accept=".glb,.gltf" />
+              <input id="url" type="url" placeholder="https://…/model-lite.glb" dir="ltr" />
+              <button id="loadUrl">تحميل النموذج المخصص</button>
+              <p class="hint">يُستبدل النموذج الحالي بنموذجك ويُفرَّغ القديم كاملًا. شغّل
+                <code dir="ltr">npm run inspect</code> على الملف قبل النشر.</p>
+            </div>
+          </details>
+
+          <details class="panel">
+            <summary>اختبار جهاز ضعيف</summary>
+            <div class="panel-body">
+              <button id="stress" class="danger">فتح/إغلاق كل الطبقات ×5</button>
+              <p class="hint" id="stressResult">يجب ألا تتسرب الذاكرة عبر ٥ دورات كاملة.</p>
+            </div>
+          </details>
         </aside>
 
         <div id="viewport" aria-label="3D viewport">
-          <!-- Instant placeholder: painted with the HTML, removed when the Three.js canvas mounts. -->
-          <svg class="ph-skeleton" viewBox="0 0 200 260" fill="none" stroke="#e8dcc3" stroke-width="3" stroke-linecap="round" aria-hidden="true">
-            <circle cx="100" cy="26" r="15" />
-            <path d="M92 38 Q100 46 108 38" />
-            <path d="M100 44 V118" />
-            <path d="M78 62 Q100 54 122 62" />
-            <path d="M76 78 Q100 70 124 78" />
-            <path d="M80 94 Q100 86 120 94" />
-            <path d="M84 110 Q100 103 116 110" />
-            <path d="M100 58 V112" stroke-width="5" />
-            <ellipse cx="100" cy="126" rx="20" ry="10" />
-            <path d="M84 120 L64 150 L58 196 M116 120 L136 150 L142 196" />
-            <path d="M88 136 L86 200 L84 244 M112 136 L114 200 L116 244" />
-            <path d="M82 244 h12 M106 244 h12" />
-          </svg>
+          <button id="uiToggle" class="float-btn" type="button" title="إخفاء/إظهار كل اللوحات">تركيز</button>
+          <div id="layers" dir="ltr" aria-label="Layers">
+            <button type="button" class="layer-pill" data-layer="bones" aria-pressed="true">Bones</button>
+            <button type="button" class="layer-pill" data-layer="muscles" aria-pressed="true">Muscles</button>
+            <button type="button" class="layer-pill" data-layer="nerves" aria-pressed="true">Nerves</button>
+            <button type="button" class="layer-pill" data-layer="vessels" aria-pressed="true">Vessels</button>
+          </div>
+          <div id="pickChip" dir="ltr" hidden>
+            <span id="pickName"></span>
+            <span id="pickLayer"></span>
+            <button type="button" id="pickAlone" class="float-btn small">Show alone</button>
+            <button type="button" id="pickHide" class="float-btn small">Hide</button>
+            <button type="button" id="pickClose" class="float-btn small" aria-label="Close">✕</button>
+          </div>
         </div>
       </main>
 
       <footer id="statsbar">
+        <button class="fold-handle" id="foldFooter" type="button" title="طيّ شريط الإحصاءات" aria-label="طيّ شريط الإحصاءات" aria-expanded="true">⊟</button>
         <span>وضع الأداء: <b id="lod">—</b></span>
         <span>المثلثات: <b id="tris">0</b></span>
         <span>Draw calls: <b id="calls">0</b></span>
