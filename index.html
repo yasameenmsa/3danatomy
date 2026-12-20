@@ -8,8 +8,8 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="./assets/icon-BJ7TDcAh.svg" type="image/svg+xml" />
     <title>Open3DModel — Anatomy Suite</title>
-    <script type="module" crossorigin src="./assets/index-CPsE-rlt.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-mDoQ8Kak.css">
+    <script type="module" crossorigin src="./assets/index-D1I8DnFP.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-ajWSDze5.css">
   </head>
   <body>
     <div id="app">
@@ -58,6 +58,18 @@
             </button>
           </section>
 
+          <div class="sidebar-tabs" role="tablist" aria-label="أقسام المكتبة">
+            <button id="tabCatalog" class="side-tab" type="button" role="tab" aria-selected="true" aria-controls="catalogPanel">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M9 10v9" /></svg>
+              <span>النماذج</span>
+            </button>
+            <button id="tabParts" class="side-tab" type="button" role="tab" aria-selected="false" aria-controls="partsPanel">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2M4 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2M4 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2" /></svg>
+              <span>الأجزاء</span>
+              <small id="partsBadge" class="tab-badge">0</small>
+            </button>
+          </div>
+
           <div class="search-box">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>
             <input id="catalogSearch" type="search" placeholder="ابحث عن عظم، عضلة، عضو…" autocomplete="off" aria-label="ابحث في الكتالوج" />
@@ -65,45 +77,24 @@
             <button id="clearSearch" class="clear-search" type="button" aria-label="مسح البحث" hidden>✕</button>
           </div>
 
-          <div id="regionFilters" class="region-chips" role="group" aria-label="تصفية حسب المنطقة"></div>
-
-          <div class="catalog-meta"><span id="catalogCount"></span></div>
-          <div id="catalogList" class="catalog-list" role="list"></div>
-          <div id="catalogEmpty" class="catalog-empty" hidden>
-            <p>لا توجد نتائج مطابقة. جرّب كلمة أخرى أو اختر «الكل».</p>
-            <button id="resetFilters" class="empty-reset" type="button">مسح البحث والمرشحات</button>
+          <div id="catalogPanel" class="tab-panel" role="tabpanel" aria-labelledby="tabCatalog">
+            <div id="regionFilters" class="region-chips" role="group" aria-label="تصفية حسب المنطقة"></div>
+            <div class="catalog-meta"><span id="catalogCount"></span></div>
+            <div id="catalogList" class="catalog-list" role="list"></div>
+            <div id="catalogEmpty" class="catalog-empty" hidden>
+              <p>لا توجد نتائج مطابقة. جرّب كلمة أخرى أو اختر «الكل».</p>
+              <button id="resetFilters" class="empty-reset" type="button">مسح البحث والمرشحات</button>
+            </div>
           </div>
 
-          <div class="sidebar-foot">
-            <details class="panel advanced">
-              <summary>
-                <span class="panel-icon" aria-hidden="true">⚙</span>
-                <span>أدوات متقدمة</span>
-                <small class="panel-sub">نموذج مخصص · اختبار الأداء</small>
-              </summary>
-              <div class="panel-body">
-                <div class="tool-block">
-                  <h4>نموذج مخصص <span dir="ltr">(GLB)</span></h4>
-                  <label class="file-drop" for="file">
-                    <span>اختر ملف <b dir="ltr">.glb / .gltf</b> من جهازك</span>
-                    <input id="file" type="file" accept=".glb,.gltf" />
-                  </label>
-                  <div class="url-row" dir="ltr">
-                    <input id="url" type="url" placeholder="https://…/model.glb" aria-label="رابط النموذج" />
-                    <button id="loadUrl" type="button">تحميل</button>
-                  </div>
-                  <p class="hint">يُستبدل النموذج الحالي ويُفرَّغ القديم كاملًا.</p>
-                </div>
-
-                <div class="tool-block">
-                  <h4>اختبار جهاز ضعيف</h4>
-                  <button id="stress" class="danger" type="button">فتح/إغلاق كل الطبقات ×5</button>
-                  <p class="hint" id="stressResult">يجب ألا تتسرب الذاكرة عبر ٥ دورات كاملة.</p>
-                </div>
-
-                <p class="sidebar-note">نموذج نشط واحد في الذاكرة دائمًا.</p>
-              </div>
-            </details>
+          <div id="partsPanel" class="tab-panel" role="tabpanel" aria-labelledby="tabParts" hidden>
+            <div id="partFilters" class="region-chips" role="group" aria-label="تصفية حسب الطبقة"></div>
+            <div class="catalog-meta"><span id="partsMeta"></span></div>
+            <div id="partsList" class="parts-list" role="list"></div>
+            <div id="partsEmpty" class="catalog-empty" hidden>
+              <p id="partsEmptyText">لا توجد أجزاء مطابقة.</p>
+              <button id="partsLoadFull" class="empty-reset" type="button">عرض التشريح الكامل</button>
+            </div>
           </div>
         </aside>
 
