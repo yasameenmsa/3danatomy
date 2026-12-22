@@ -1,0 +1,17 @@
+{
+ "model": "models/open3d/rotator-cuff.glb",
+ "title": {"ar":"ألم الكتف المرتبط بالكفة المدوّرة","en":"Rotator cuff related shoulder pain"},
+ "explain": {"ar":"أوتار الكتف متحسسة من حمل أكثر من قدرتها هالفترة، وبنقويها بالتدريج.","en":"Your shoulder tendons are irritated by more load than they can currently take. We will build them up gradually."},
+ "muscles": [
+  {"match":"Supraspinatus","ar":"فوق الشوكة","en":"Supraspinatus","origin":"Supraspinous fossa","insertion":"Greater tubercle (superior facet)","nerve":"Suprascapular (C5–C6)","action":{"ar":"تبعيد الذراع","en":"Abduction"},"test":"Empty can (Jobe)"},
+  {"match":"Infraspinatus","ar":"تحت الشوكة","en":"Infraspinatus","origin":"Infraspinous fossa","insertion":"Greater tubercle (middle facet)","nerve":"Suprascapular (C5–C6)","action":{"ar":"دوران خارجي","en":"External rotation"},"test":"Resisted external rotation at 0°"},
+  {"match":"Teres minor","ar":"المدوّرة الصغرى","en":"Teres minor","origin":"Lateral border of scapula","insertion":"Greater tubercle (inferior facet)","nerve":"Axillary (C5–C6)","action":{"ar":"دوران خارجي","en":"External rotation"},"test":"Hornblower’s sign"},
+  {"match":"Subscapularis","ar":"تحت الكتف","en":"Subscapularis","origin":"Subscapular fossa","insertion":"Lesser tubercle","nerve":"Upper and lower subscapular (C5–C6)","action":{"ar":"دوران داخلي","en":"Internal rotation"},"test":"Belly press / lift-off"}
+ ],
+ "exercises": [
+  {"ar":"دوران خارجي ثابت على الحيط","en":"Isometric external rotation against a wall"},
+  {"ar":"رفع الذراع بمستوى لوح الكتف","en":"Scaption raise"},
+  {"ar":"سحب بالمطاط","en":"Band row"}
+ ],
+ "redFlags": {"ar":"حوّل: ضعف مفاجئ بعد وقعة، تشوه، حرارة أو تورم، ألم مستمر بدون سبب مع نزول وزن.","en":"Refer: sudden weakness after a fall, deformity, heat or swelling, unexplained constant pain with weight loss."}
+}
