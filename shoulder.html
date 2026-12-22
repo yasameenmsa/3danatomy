@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشهد الكتف | 3D Anatomy</title>
+<style>
+:root{--bg:#eef2f4;--card:#fff;--ink:#14232b;--line:#c9d5da;--accent:#0b6e75;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#10191e;--card:#172329;--ink:#e6eef1;--line:#2d3e46;--accent:#4cc3c9;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;gap:8px;padding:8px 16px;align-items:center}
+h1{font-size:1.1rem;margin:0}
+main{display:grid;gap:12px;padding:0 12px 24px;max-width:1100px;margin:auto}
+@media(min-width:800px){main{grid-template-columns:1.4fr 1fr}}
+#view{height:55vh;min-height:320px;background:var(--card);border:1px solid var(--line);border-radius:12px;touch-action:none}
+button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px}
+dt{font-weight:700}dd{margin:0 0 4px}
+input{width:100%}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><button id="lang">EN</button></header>
+<main>
+<section><div id="view"></div><p id="status" role="status"></p></section>
+<section>
+<p id="explain"></p>
+<div class="row" id="muscles"></div>
+<div id="card"></div>
+<h2 id="exTitle"></h2><ul id="exercises"></ul>
+<label><span id="doseLabel"></span><input id="dose"></label>
+<div class="row"><button id="share"></button></div>
+<p id="flags"></p>
+<small>Models: Open3DModel (AnatomyTOOL)</small>
+</section>
+</main>
+<script type="module" src="/src/shoulder.ts"></script>
+</body>
+</html>
