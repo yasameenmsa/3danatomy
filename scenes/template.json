@@ -1,0 +1,17 @@
+{
+ "model": "models/open3d/rotator-cuff.glb",
+ "title": {"ar":"قالب صفحة حالة","en":"Condition page template"},
+ "explain": {"ar":"عدّل public/scenes/template.json لإضافة حالة جديدة: العنوان، الشرح، العضلات، التمارين، والعلامات الحمراء.","en":"Edit public/scenes/template.json to add a new condition: title, explanation, muscles, exercises, and red flags."},
+ "muscles": [
+  {"match":"Supraspinatus","ar":"فوق الشوكة","en":"Supraspinatus","origin":"Supraspinous fossa","insertion":"Greater tubercle (superior facet)","nerve":"Suprascapular (C5–C6)","action":{"ar":"تبعيد الذراع","en":"Abduction"},"test":"Empty can (Jobe)"},
+  {"match":"Infraspinatus","ar":"تحت الشوكة","en":"Infraspinatus","origin":"Infraspinous fossa","insertion":"Greater tubercle (middle facet)","nerve":"Suprascapular (C5–C6)","action":{"ar":"دوران خارجي","en":"External rotation"},"test":"Resisted external rotation at 0°"},
+  {"match":"Teres minor","ar":"المدوّرة الصغرى","en":"Teres minor","origin":"Lateral border of scapula","insertion":"Greater tubercle (inferior facet)","nerve":"Axillary (C5–C6)","action":{"ar":"دوران خارجي","en":"External rotation"},"test":"Hornblower’s sign"},
+  {"match":"Subscapularis","ar":"تحت الكتف","en":"Subscapularis","origin":"Subscapular fossa","insertion":"Lesser tubercle","nerve":"Upper and lower subscapular (C5–C6)","action":{"ar":"دوران داخلي","en":"Internal rotation"},"test":"Belly press / lift-off"}
+ ],
+ "exercises": [
+  {"ar":"تمرين ١","en":"Exercise 1"},
+  {"ar":"تمرين ٢","en":"Exercise 2"},
+  {"ar":"تمرين ٣","en":"Exercise 3"}
+ ],
+ "redFlags": {"ar":"أضف هنا العلامات الحمراء التي تستوجب التحويل.","en":"Add red flags that require referral here."}
+}
